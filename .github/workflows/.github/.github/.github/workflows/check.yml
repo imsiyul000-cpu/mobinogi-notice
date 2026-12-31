@@ -1,0 +1,35 @@
+name: Mobinogi Notice Check
+
+on:
+  schedule:
+    - cron: '*/20 * * * *' # 20분마다 자동 실행
+  workflow_dispatch: # 수동 테스트 실행 버튼 활성화
+
+jobs:
+  run-crawler:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install requests playwright
+          playwright install chromium
+
+      - name: Run crawler
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python crawler.py
+
+      - name: Commit updated last_id
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add last_id.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update last_id" && git push)
